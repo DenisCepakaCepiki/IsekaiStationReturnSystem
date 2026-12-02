@@ -1,5 +1,5 @@
 --[[
-	ISEKAI / AUTONOMOUS SYSTEM  v13.3   (sebelumnya: ISEKAI / RETURN SYSTEM)
+	ISEKAI / AUTONOMOUS SYSTEM  v13.4   (sebelumnya: ISEKAI / RETURN SYSTEM)
 	Navigation • Recovery • Session Control
 
 	Jenis   : LocalScript (client). Jalankan di executor ATAU taruh di StarterPlayerScripts.
@@ -25,6 +25,13 @@
 	  - Scan ulang setelah tiap item (toggle): item yang diambil pemain lain dibuang, item baru ikut, lalu pilih terdekat lagi.
 	    Item yang gagal diambil dicatat dan tidak dikejar ulang di sesi yang sama.
 
+	v13.4: Audit UI / fitur / bug. Perbaikan: Mode NPC berhenti selama Find / Patrol / setor berjalan (tadinya bisa membatalkan Find) dan ikut
+	       berhenti saat Stop semua (F7); pemain yang keluar saat chat terkirim tidak lagi tercatat "sudah disapa"; pemain yang sudah lari jauh
+	       tidak disapa; chat yang gagal berulang mematikan Sapa otomatis (bukan mengulang selamanya); deteksi gema chat tahan karakter ter-escape;
+	       penggantian {name}/{waktu} satu putaran; pesan berawalan "/" ditolak; emote yang gagal dimuat dicoba lagi setelah 60 dtk, track emote
+	       dibersihkan. UI Sapa: status tinggi tetap (tombol tidak bergeser), konfirmasi untuk Reset dan Gaya, tombol hapus lebih besar + anti ketuk
+	       ganda, tombol sisip kode {name}/{user}/{display}/{waktu}, contoh hasil pesan, Gaya Cepat dipindah ke bawah + penanda gaya aktif,
+	       teks dirapikan (istilah, jargon, glyph aman), catatan 12 px, tab bar punya petunjuk geser, galat satu tab tidak mematikan seluruh UI.
 	v13.3: Jeda tab Sapa TIDAK LAGI MENUMPUK. (1) Jeda antar sapaan dihitung dari chat terkirim ke chat terkirim; menoleh + mengetik berada di DALAM jeda
 	       (sapaan dimulai lebih awal sebesar waktu mengetik, chat dikirim tepat di akhir jeda). (2) Jeda chat <-> emote dihitung dari chat terkirim dan
 	       berjalan bersamaan dengan menunggu konfirmasi server. (3) Jeda antar emote dihitung dari AWAL emote (bukan dari akhirnya), istirahat minimal
@@ -139,7 +146,7 @@ end
 
 local CONFIG = {
 	Title = "ISEKAI / AUTONOMOUS SYSTEM",
-	ScriptRevision = 16, -- dibandingkan dengan salinan di URL raw (Cek Update)
+	ScriptRevision = 17, -- dibandingkan dengan salinan di URL raw (Cek Update)
 	Subtitle = "Navigation • Recovery • Session Control",
 	IntroTitle = "ISID Autonomous System",
 	Credit = "Developed by Denis Cepaka & Claude",
@@ -6740,7 +6747,7 @@ local function buildNpcTab(page)
 	ui.npcInfo.LayoutOrder = 14
 	ui.npcSaveInfo = makeLabel(modeCard, "", 11, THEME.Muted, false)
 	ui.npcSaveInfo.LayoutOrder = 15
-	local modeHint = makeLabel(modeCard, "Wander: berjalan ke titik acak di sekitar pos awal (radius di atas), diam acak, menoleh, lalu ulang. Patrol: berpindah acak antar slot posisi di game ini (tab Return). Penjaga: diam di pos dan kembali bila terdorong. Pos awal = slot bernama 'NPC'; bila tidak ada, slot Return yang sedang dipilih; bila tidak ada juga, posisi saat Mulai. Bila tidak menyapa selama waktu acak antara 'paling cepat' dan 'paling lambat', karakter berjalan kembali ke pos awal dengan arah hadap dan kamera seperti Save Return (teleport cadangan mengikuti pengaturan tab Return), menunggu sebentar, lalu lanjut. Gerak berkeliling tidak pernah teleport: titik yang tak terjangkau dilewati. Menekan WASD / menggerakkan joystick saat diam menghentikan Mode NPC. Auto Return dijeda selama Mode NPC. Cincin hijau = jarak sapa (ikut karakter), cincin kuning = radius berkeliling; label di tiap pemain menunjukkan jaraknya (hijau = dalam jarak sapa, biru = sudah disapa). 'Lanjut otomatis' dan auto-save bekerja lintas rejoin; script sendiri baru jalan lagi setelah rejoin bila Autoexecute (tab Advanced) aktif dan URL-nya menunjuk ke versi ini.", 11, THEME.Muted, false)
+	local modeHint = makeLabel(modeCard, "Wander: berjalan ke titik acak di sekitar pos awal (radius di atas), diam acak, menoleh, lalu ulang. Patrol: berpindah acak antar slot posisi di game ini (tab Return). Penjaga: diam di pos dan kembali bila terdorong. Pos awal = slot bernama 'NPC'; bila tidak ada, slot Return yang sedang dipilih; bila tidak ada juga, posisi saat Mulai. Bila tidak menyapa selama waktu acak antara 'paling cepat' dan 'paling lambat', karakter berjalan kembali ke pos awal dengan arah hadap dan kamera seperti Save Return (teleport cadangan mengikuti pengaturan tab Return), menunggu sebentar, lalu lanjut. Gerak berkeliling tidak pernah teleport: titik yang tak terjangkau dilewati. Menekan WASD / menggerakkan joystick saat diam menghentikan Mode NPC. Auto Return dijeda selama Mode NPC. Mode NPC berhenti sementara selama Find / Patrol / setor berjalan (lalu lanjut sendiri) dan berhenti saat Stop semua (F7). Cincin hijau = jarak sapa (ikut karakter), cincin kuning = radius berkeliling; label di tiap pemain menunjukkan jaraknya (hijau = dalam jarak sapa, biru = sudah disapa). 'Lanjut otomatis' dan auto-save bekerja lintas rejoin; script sendiri baru jalan lagi setelah rejoin bila Autoexecute (tab Advanced) aktif dan URL-nya menunjuk ke versi ini.", 11, THEME.Muted, false)
 	modeHint.LayoutOrder = 16
 	local greetNote = makeLabel(modeCard, "Pengaturan sapa pemain dekat (chat, emote, jeda, daftar yang sudah disapa) ada di tab Sapa.", 11, THEME.Accent, false)
 	greetNote.LayoutOrder = 17
@@ -6774,7 +6781,7 @@ local function buildNpcTab(page)
 	ui.refreshNpc()
 end
 
--- Tab Sapa (v13.3): sapa pemain dekat dipisah dari tab NPC. Sub-tab: Chat / Emote / Jeda / Disapa. Tiap kontrol diberi penjelasan singkat,
+-- Tab Sapa (v13.4): sapa pemain dekat dipisah dari tab NPC. Sub-tab: Chat / Emote / Jeda / Disapa. Tiap kontrol diberi penjelasan singkat,
 -- ada status langsung + ringkasan alur waktu yang dihitung dari pengaturan. Logika ada di modul state.npc.
 local function buildGreetTab(page)
 	local npc = state.npc
@@ -6790,7 +6797,7 @@ local function buildGreetTab(page)
 
 	-- Penjelasan kecil di bawah kontrol.
 	local function note(parent, seq, text)
-		local label = makeLabel(parent, text, 11, THEME.Muted, false)
+		local label = makeLabel(parent, text, 12, THEME.Muted, false)
 		label.LayoutOrder = seq()
 		return label
 	end
@@ -6831,8 +6838,9 @@ local function buildGreetTab(page)
 	end
 
 	-- Daftar teks yang bisa ditambah / dihapus (pesan sapaan, daftar emote). Mengembalikan fungsi render dan kotak teks.
-	local function makeListEditor(parent, seq, title, desc, placeholder, emptyText, key, onAdd, onRemove)
-		local titleLabel = makeLabel(parent, title, 11, THEME.Accent, true)
+	-- chips (opsional) = daftar kode yang bisa disisipkan ke kotak teks dengan satu ketukan.
+	local function makeListEditor(parent, seq, title, desc, placeholder, emptyText, key, onAdd, onRemove, chips)
+		local titleLabel = makeLabel(parent, title, 12, THEME.Accent, true)
 		titleLabel.LayoutOrder = seq()
 		note(parent, seq, desc)
 		local addRow = makeRow(parent, seq(), 36)
@@ -6851,6 +6859,18 @@ local function buildGreetTab(page)
 				submit()
 			end
 		end)
+		if chips then
+			local chipRow = makeRow(parent, seq(), 28)
+			for index, code in ipairs(chips) do
+				local chip = makeButton(chipRow, code, THEME.SurfaceHi, UDim2.new(1 / #chips, -6, 1, 0))
+				chip.LayoutOrder = index
+				chip.TextSize = 12
+				connect(chip.Activated, function()
+					box.Text = box.Text .. code
+					box:CaptureFocus()
+				end)
+			end
+		end
 		local holder = new("Frame", {
 			Parent = parent,
 			LayoutOrder = seq(),
@@ -6864,6 +6884,7 @@ local function buildGreetTab(page)
 			}),
 		})
 		local signature = nil
+		local lastDelete = 0
 		local function render()
 			-- Hanya dibangun ulang bila isi daftar berubah (juga dipanggil dari refreshPrefs setelah preset / impor).
 			local list = state.prefs[key]
@@ -6878,7 +6899,7 @@ local function buildGreetTab(page)
 				end
 			end
 			if #list == 0 then
-				local empty = makeLabel(holder, emptyText, 11, THEME.Muted, false)
+				local empty = makeLabel(holder, emptyText, 12, THEME.Muted, false)
 				empty.LayoutOrder = 1
 				return
 			end
@@ -6886,7 +6907,7 @@ local function buildGreetTab(page)
 				local row = new("Frame", {
 					Parent = holder,
 					LayoutOrder = index,
-					Size = UDim2.new(1, 0, 0, 30),
+					Size = UDim2.new(1, 0, 0, 34),
 					BackgroundColor3 = THEME.SurfaceHi,
 					BackgroundTransparency = 0.35,
 				}, { corner(8) })
@@ -6894,7 +6915,7 @@ local function buildGreetTab(page)
 					Parent = row,
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(8, 0),
-					Size = UDim2.new(1, -46, 1, 0),
+					Size = UDim2.new(1, -54, 1, 0),
 					Text = string.format("%d. %s", index, text),
 					Font = Enum.Font.Gotham,
 					TextSize = 12,
@@ -6906,15 +6927,19 @@ local function buildGreetTab(page)
 					Parent = row,
 					AnchorPoint = Vector2.new(1, 0.5),
 					Position = UDim2.new(1, -4, 0.5, 0),
-					Size = UDim2.fromOffset(28, 22),
+					Size = UDim2.fromOffset(40, 28),
 					BackgroundColor3 = Color3.fromRGB(150, 38, 70),
 					AutoButtonColor = true,
 					Text = "✕",
 					Font = Enum.Font.GothamBold,
-					TextSize = 12,
+					TextSize = 13,
 					TextColor3 = THEME.Text,
 				}, { corner(6) })
 				connect(delBtn.Activated, function()
+					if os.clock() - lastDelete < 0.4 then
+						return -- ketukan ganda: jangan menghapus dua item sekaligus
+					end
+					lastDelete = os.clock()
 					onRemove(index)
 					changed()
 				end)
@@ -6947,32 +6972,28 @@ local function buildGreetTab(page)
 	local mainSeq = newSeq()
 	ui.greetCount = makeSectionHeader(mainCard, "SAPA PEMAIN DEKAT", mainSeq())
 	toggleRow(mainCard, mainSeq, "Sapa pemain dekat", "greetOn",
-		"Bila ON, karaktermu menyapa pemain lain yang mendekat: chat, lalu emote. Hanya aktif di server yang sesuai 'Mode server'.",
+		"Bila ON, karaktermu mengetik sapaan ke chat untuk pemain yang mendekat. Jalan sendiri (tidak perlu Mode NPC) dan hanya aktif di server yang sesuai 'Mode server'. Emote (bawaan OFF) diatur di bagian Emote. Mulai dari sini: nyalakan ON, cek pesan di bagian Chat, lalu pilih Gaya Cepat di paling bawah.",
 		function()
 			npc.refresh()
 		end)
-	ui.greetStatus = makeLabel(mainCard, "", 12, THEME.Accent, true)
+	-- Tinggi tetap (3 baris) supaya tombol di bawahnya tidak bergeser tiap kali status berubah.
+	ui.greetStatus = makeLabel(mainCard, "", 12, THEME.Text, true)
+	ui.greetStatus.AutomaticSize = Enum.AutomaticSize.None
+	ui.greetStatus.Size = UDim2.new(1, 0, 0, 44)
+	ui.greetStatus.TextTruncate = Enum.TextTruncate.AtEnd
 	ui.greetStatus.LayoutOrder = mainSeq()
 	ui.greetInfo = makeLabel(mainCard, "", 11, THEME.Muted, false)
+	ui.greetInfo.AutomaticSize = Enum.AutomaticSize.None
+	ui.greetInfo.Size = UDim2.new(1, 0, 0, 28)
+	ui.greetInfo.TextTruncate = Enum.TextTruncate.AtEnd
 	ui.greetInfo.LayoutOrder = mainSeq()
-	local styleTitle = makeLabel(mainCard, "GAYA CEPAT", 11, THEME.Accent, true)
-	styleTitle.LayoutOrder = mainSeq()
-	local styleRow = makeRow(mainCard, mainSeq(), 32)
-	for index, entry in ipairs(npc.STYLE_LIST) do
-		local button = makeButton(styleRow, entry.label, THEME.SurfaceHi, UDim2.new(1 / 3, -6, 1, 0))
-		button.LayoutOrder = index
-		connect(button.Activated, function()
-			npc.applyStyle(entry.id)
-		end)
-	end
-	note(mainCard, mainSeq, "Satu tekan mengisi jarak, jeda, dan emote sekaligus (tetap bisa diubah satu per satu). Ramah = cepat & ramai, emote diulang. Santai = sedang. Pendiam = jarang, tanpa emote.")
 
 	local subIds = { "chat", "emote", "jeda", "disapa" }
 	local subLabels = { chat = "Chat", emote = "Emote", jeda = "Jeda", disapa = "Disapa" }
 	local subCaptions = {
 		chat = "CHAT — apa yang diketik, dan siapa yang disapa.",
 		emote = "EMOTE — gerakan setelah chat dan berapa kali diulang.",
-		jeda = "JEDA — kapan mulai menyapa dan seberapa sering. Ringkasan alur di bawah dihitung dari pengaturanmu.",
+		jeda = "JEDA — kapan mulai menyapa dan seberapa sering. Jeda antar emote untuk yang sudah disapa ada di bagian Disapa; jeda antar ulangan ada di bagian Emote.",
 		disapa = "DISAPA — pemain yang sudah dichat tidak dichat lagi, tapi tetap di-emote.",
 	}
 	local subs = { chat = makeSub(2), emote = makeSub(3), jeda = makeSub(4), disapa = makeSub(5) }
@@ -6996,26 +7017,29 @@ local function buildGreetTab(page)
 			selectSub(id)
 		end)
 	end
-	captionLabel = makeLabel(mainCard, "", 11, THEME.Text, true)
+	captionLabel = makeLabel(mainCard, "", 12, THEME.Text, true)
 	captionLabel.LayoutOrder = mainSeq()
 
 	--==========================  SUB-TAB CHAT  ====================================--
 	local msgCard = makeCard(subs.chat, 1)
 	local msgSeq = newSeq()
 	makeSectionHeader(msgCard, "PESAN SAPAAN", msgSeq())
-	cycleRow(msgCard, msgSeq, "Pakai nama", "greetName", { display = "Display name", username = "Username Roblox" },
-		"Nama yang dimasukkan ke {name}: display name (nama tampilan) atau username Roblox.")
+	cycleRow(msgCard, msgSeq, "Pakai nama", "greetName", { display = "Nama tampilan", username = "Username Roblox" },
+		"Nama yang dimasukkan ke kode {name}: nama tampilan (display name) atau username Roblox.")
 	local _, messageBox = makeListEditor(msgCard, msgSeq, "DAFTAR PESAN",
-		"Tulis pesan lalu tekan + Tambah (atau Enter). Pengganti: {name} nama pemain, {user} username, {display} display name, {waktu} pagi / siang / sore / malam (jam komputermu). Contoh: Selamat {waktu} {name}!",
+		"Ketik pesan lalu tekan + Tambah (atau Enter). Kode otomatis: {name} = nama pemain, {user} = username, {display} = nama tampilan, {waktu} = pagi / siang / sore / malam (jam komputermu). Ketuk tombol kode di bawah kotak untuk menyisipkannya. Maks. 150 karakter, 20 pesan.",
 		"Tulis pesan, mis. Halo {name}!", "Daftar kosong: dipakai pesan bawaan 'Selamat datang {name}!'.", "greetList",
 		function(text)
 			return npc.addGreeting(text)
 		end,
 		function(index)
 			npc.removeGreeting(index)
-		end)
+		end,
+		{ "{name}", "{user}", "{display}", "{waktu}" })
 	ui.renderGreetList = ui.listRenders.greetList
 	ui.greetAddBox = messageBox
+	ui.greetPreview = makeLabel(msgCard, "", 12, THEME.Text, false)
+	ui.greetPreview.LayoutOrder = msgSeq()
 	cycleRow(msgCard, msgSeq, "Urutan pesan", "greetOrder", { random = "Acak", sequential = "Berurutan" },
 		"Acak = dipilih acak (tidak sama dua kali berturut-turut). Berurutan = satu per satu sesuai daftar.")
 
@@ -7023,24 +7047,24 @@ local function buildGreetTab(page)
 	local whoSeq = newSeq()
 	makeSectionHeader(whoCard, "SIAPA YANG DISAPA", whoSeq())
 	toggleRow(whoCard, whoSeq, "Menghadap pemain", "greetFace",
-		"Karakter terus menoleh ke pemain yang disapa sampai pesan terkirim, lalu menoleh ke pemain berikutnya atau kembali ke arah semula.")
-	toggleRow(whoCard, whoSeq, "Lewati teman Roblox (tanpa chat)", "greetSkipFriends",
-		"Teman Roblox tidak dichat. Mereka tetap bisa di-emote (lihat tab Disapa).")
-	makePrefBox(whoCard, whoSeq(), "Abaikan username / display name (pisah koma)", "greetIgnore")
-	note(whoCard, whoSeq, "Nama di daftar ini diabaikan sepenuhnya: tidak dichat dan tidak di-emote. Pisahkan dengan koma.")
-	note(whoCard, whoSeq, "Tiap pemain hanya dichat SEKALI; baru dichat lagi bila dia keluar lalu masuk lagi. Bila chat game dimatikan atau gagal 3 kali, chat dijeda 2 menit (emote tetap jalan).")
+		"Karakter terus menoleh ke pemain yang disapa sampai chat terkirim, lalu menoleh ke pemain berikutnya atau kembali ke arah semula.")
+	toggleRow(whoCard, whoSeq, "Lewati teman Roblox", "greetSkipFriends",
+		"Teman Roblox tidak dichat. Mereka tetap bisa di-emote (lihat bagian Disapa).")
+	makePrefBox(whoCard, whoSeq(), "Nama yang diabaikan (pisah koma)", "greetIgnore")
+	note(whoCard, whoSeq, "Nama di daftar ini diabaikan sepenuhnya: tidak dichat dan tidak di-emote. Boleh username atau nama tampilan, pisahkan dengan koma.")
+	note(whoCard, whoSeq, "Tiap pemain hanya dichat SEKALI; dichat lagi bila dia keluar lalu masuk lagi. Bila chat kena spam atau tersensor (####), pemain itu dicoba lagi 1-2 kali lalu dilewati. Bila chat gagal terkirim 3 kali berturut-turut, semua chat dijeda 2 menit (emote ulang tetap jalan); bila terulang sekali lagi, Sapa dimatikan otomatis.")
 
 	--==========================  SUB-TAB EMOTE  ===================================--
 	local emoteCard = makeCard(subs.emote, 1)
 	local emoteSeq = newSeq()
 	makeSectionHeader(emoteCard, "EMOTE SAAT MENYAPA", emoteSeq())
 	toggleRow(emoteCard, emoteSeq, "Emote saat menyapa pemain baru", "greetEmote",
-		"Setelah menyapa pemain BARU, karakter memainkan emote. Emote untuk pemain yang sudah disapa diatur di tab Disapa.")
+		"Setelah menyapa pemain BARU, karakter memainkan emote. Emote untuk pemain yang sudah disapa diatur di bagian Disapa.")
 	cycleRow(emoteCard, emoteSeq, "Urutan", "greetFlow", { chatFirst = "Chat dulu, lalu emote", emoteFirst = "Emote dulu, lalu chat" },
 		"Urutan untuk pemain baru. 'Emote dulu' selalu memainkan emote sekali saja supaya chat tidak tertahan.")
 	makeListEditor(emoteCard, emoteSeq, "DAFTAR EMOTE SAPAAN",
-		"Tulis nama emote persis seperti di roda emote (huruf besar/kecil bebas). Bawaan Roblox: Wave, Point, Cheer, Laugh, Dance. Hello / Salute / Applaud harus sudah kamu miliki dan terpasang di roda emote avatar, dan butuh rig R15. Bila gagal dipakai Wave.",
-		"Nama emote, mis. Hello / Wave / Cheer", "Daftar kosong: dipakai Wave.", "emoteList",
+		"Tulis nama emote persis seperti di roda emote (huruf besar/kecil bebas). Bawaan Roblox: Wave, Point, Cheer, Laugh, Dance. Hello / Salute / Applaud harus sudah kamu miliki dan dipasang di roda emote avatar, dan avatarmu harus bertipe R15 (bukan R6). Bila gagal, dipakai Wave.",
+		"Emote: Hello / Wave", "Daftar kosong: dipakai Wave.", "emoteList",
 		function(text)
 			return npc.addEmote("emoteList", text)
 		end,
@@ -7057,12 +7081,12 @@ local function buildGreetTab(page)
 		once = "Sekali",
 		times = "Ulang beberapa kali",
 		loop = "Looping selama pemain dekat",
-	}, "Sekali = satu emote. Ulang = diulang sebanyak 'Jumlah ulangan'. Looping = terus diulang selama pemain masih dekat, paling lama 'Maks. lama'. Dipakai juga di tab Disapa.")
+	}, "Sekali = satu emote. Ulang = diulang sebanyak 'Jumlah ulangan'. Looping = terus diulang selama pemain masih dekat, paling lama 'Maks. lama'. Dipakai juga untuk pemain di bagian Disapa.")
 	sliderRow(modeCard, modeSeq, "Jumlah ulangan", "emoteRepeat", 1, function(value)
 		return string.format("%d kali", value)
 	end, "Hanya untuk mode 'Ulang beberapa kali'.")
 	sliderRow(modeCard, modeSeq, "Jeda antar ulangan", "emoteInterval", 1, seconds,
-		"Jeda antara satu ulangan dan ulangan berikutnya, diacak ±20% (mode Ulang / Looping).")
+		"Jeda antara satu ulangan dan ulangan berikutnya, diacak 20% (mode Ulang / Looping).")
 	sliderRow(modeCard, modeSeq, "Maks. lama emote", "emoteMaxTime", 5, seconds,
 		"Batas atas total lama emote (mode Ulang / Looping). Emote berhenti lebih cepat bila pemain pergi, kamu menggerakkan karakter, atau ada pemain baru yang SUDAH gilirannya disapa (sesuai Jeda antar sapaan).")
 	ui.emoteTestBtn = makeButton(modeCard, "Tes emote sekarang", THEME.SurfaceHi)
@@ -7071,7 +7095,7 @@ local function buildGreetTab(page)
 		npc.testEmote()
 	end)
 	note(modeCard, modeSeq, "Memainkan satu emote dari daftar sekarang. Bila gagal, alasannya muncul sebagai notifikasi dan di log.")
-	ui.emoteInfo = makeLabel(modeCard, "", 11, THEME.Muted, false)
+	ui.emoteInfo = makeLabel(modeCard, "", 12, THEME.Muted, false)
 	ui.emoteInfo.LayoutOrder = modeSeq()
 
 	--==========================  SUB-TAB JEDA  ====================================--
@@ -7080,14 +7104,14 @@ local function buildGreetTab(page)
 	makeSectionHeader(flowCard, "RINGKASAN ALUR (perkiraan)", flowSeq())
 	ui.flowLabel = makeLabel(flowCard, "", 12, THEME.Text, false)
 	ui.flowLabel.LayoutOrder = flowSeq()
-	note(flowCard, flowSeq, "Ini gambaran dari pengaturan di bawah. Langkah-langkah di atas berjalan berurutan untuk SATU pemain; jeda antar pemain dihitung terpisah dan tidak ditambahkan ke langkah itu.")
+	note(flowCard, flowSeq, "Gambaran ini dihitung dari pengaturan di bawah. Baris bernomor = urutan untuk satu pemain baru; aturan jeda antar pemain dan antar emote berjalan terpisah dan tidak ditambahkan ke lama urutan itu.")
 
 	local startCard = makeCard(subs.jeda, 2)
 	local startSeq = newSeq()
 	makeSectionHeader(startCard, "KAPAN MULAI MENYAPA", startSeq())
 	sliderRow(startCard, startSeq, "Jarak sapa", "greetDistance", 1, function(value)
 		return string.format("%d stud", value)
-	end, "Radius dari karaktermu. Cincin hijau di dunia game menunjukkannya (bisa dimatikan di tab NPC).")
+	end, "Radius dari karaktermu (1 stud kira-kira sepanjang satu langkah kecil; tinggi karakter sekitar 5 stud). Cincin hijau di dunia game menunjukkannya (bisa dimatikan di tab NPC).")
 	sliderRow(startCard, startSeq, "Harus berada dekat selama", "greetStay", 1, function(value)
 		return value == 0 and "langsung" or seconds(value)
 	end, "Pemain harus berada dalam jarak sapa selama waktu ini sebelum disapa, supaya yang hanya lewat tidak disapa. Berlaku juga untuk emote ulang.")
@@ -7096,29 +7120,29 @@ local function buildGreetTab(page)
 	local gapSeq = newSeq()
 	makeSectionHeader(gapCard, "JEDA", gapSeq())
 	toggleRow(gapCard, gapSeq, "Meniru mengetik", "greetTyping",
-		"Bila ON, karakter menoleh dan 'mengetik' 1-4 dtk (menurut panjang pesan) sebelum chat terkirim, supaya tidak instan seperti bot. Waktu ini berada DI DALAM 'Jeda antar sapaan', tidak ditambahkan. Bila OFF, chat langsung terkirim di akhir jeda.")
+		"Bila ON, karakter menoleh dan 'mengetik' sekitar 1-4 dtk (menurut panjang pesan) sebelum chat terkirim, supaya tidak instan seperti bot. Waktu ini berada DI DALAM 'Jeda antar sapaan', tidak ditambahkan. Bila OFF, chat langsung terkirim di akhir jeda.")
 	sliderRow(gapCard, gapSeq, "Jeda antar sapaan", "greetGap", 1, seconds,
 		"Selang dari SATU chat terkirim ke chat berikutnya (semua pemain). Menoleh, mengetik, dan emote tidak menambah jeda ini. Bila jeda lebih pendek dari waktu mengetik, yang berlaku waktu mengetik (matikan 'Meniru mengetik' bila ingin sependek slider).")
-	sliderRow(gapCard, gapSeq, "Jeda chat ↔ emote", "greetEmoteDelay", 1, seconds,
+	sliderRow(gapCard, gapSeq, "Jeda chat dan emote", "greetEmoteDelay", 1, seconds,
 		"Chat dulu: emote dimulai sekian detik setelah chat terkirim (dihitung dari chat terkirim, bersamaan dengan menunggu konfirmasi server). Emote dulu: jeda dari emote ke chat, bersamaan dengan waktu mengetik (mana yang lebih lama).")
-	sliderRow(gapCard, gapSeq, "Jeda bila terdeteksi spam / ####", "greetSpamPause", 1, seconds,
-		"Bila chat terdeteksi spam atau tersensor jadi ####, chat dijeda selama ini, lalu kembali ke 'Jeda antar sapaan'.")
-	note(gapCard, gapSeq, "Jeda antar emote untuk pemain yang sudah disapa ada di tab Disapa. Semua jeda diacak +-20% supaya polanya tidak kaku.")
+	sliderRow(gapCard, gapSeq, "Jeda bila chat kena spam / sensor", "greetSpamPause", 1, seconds,
+		"Bila Roblox menganggap chat-mu spam atau menyensornya jadi ####, semua chat dijeda selama ini, lalu kembali ke 'Jeda antar sapaan'.")
+	note(gapCard, gapSeq, "Sebagian besar jeda diacak 20% supaya polanya tidak kaku.")
 
 	--==========================  SUB-TAB DISAPA  ==================================--
 	local doneCard = makeCard(subs.disapa, 1)
 	local doneSeq = newSeq()
 	makeSectionHeader(doneCard, "EMOTE UNTUK YANG SUDAH DISAPA", doneSeq())
-	toggleRow(doneCard, doneSeq, "Emote ke yang sudah disapa (tanpa chat)", "reOn",
-		"Pemain yang sudah dichat tidak dichat lagi, tapi tetap di-emote setiap kali dia datang. Pemain yang baru disapa tidak langsung di-emote ulang.",
+	toggleRow(doneCard, doneSeq, "Emote ke yang sudah disapa", "reOn",
+		"Pemain yang sudah dichat tidak dichat lagi (tanpa chat), tapi tetap di-emote setiap kali dia datang. Pemain yang baru disapa tidak langsung di-emote ulang.",
 		function()
 			npc.refresh()
 		end)
 	toggleRow(doneCard, doneSeq, "Emote ke teman yang dilewati", "reFriends",
-		"Teman Roblox yang dilewati ('Lewati teman' di tab Chat) tidak dichat tapi tetap di-emote. Tanpa efek bila 'Lewati teman' OFF (teman dichat seperti pemain lain).")
+		"Teman Roblox yang dilewati ('Lewati teman' di bagian Chat) tidak dichat tapi tetap di-emote. Tanpa efek bila 'Lewati teman' OFF (teman dichat seperti pemain lain).")
 	makeListEditor(doneCard, doneSeq, "DAFTAR EMOTE UNTUK MEREKA",
-		"Emote yang dipakai untuk pemain yang sudah disapa (boleh beda dari emote sapaan). Mode dan jumlah ulangan mengikuti tab Emote.",
-		"Nama emote, mis. Wave / Cheer", "Daftar kosong: dipakai Wave.", "reEmoteList",
+		"Emote yang dipakai untuk pemain yang sudah disapa (boleh beda dari emote sapaan). Mode dan jumlah ulangan mengikuti bagian Emote.",
+		"Emote: Wave / Cheer", "Daftar kosong: dipakai Wave.", "reEmoteList",
 		function(text)
 			return npc.addEmote("reEmoteList", text)
 		end,
@@ -7131,16 +7155,16 @@ local function buildGreetTab(page)
 	makeSectionHeader(whenCard, "KAPAN EMOTE ULANG", whenSeq())
 	sliderRow(whenCard, whenSeq, "Jarak emote", "reDistance", 1, function(value)
 		return string.format("%d stud", value)
-	end, "Pemain harus berada dalam jarak ini (dan 'Harus berada dekat selama' di tab Jeda). Setelah dia pergi lebih jauh dari ini lalu kembali, dia di-emote lagi.")
-	sliderRow(whenCard, whenSeq, "Ulang tiap X menit selama masih dekat", "reEvery", 1, function(value)
+	end, "Pemain harus berada dalam jarak ini (dan 'Harus berada dekat selama' di bagian Jeda). Setelah dia pergi lebih jauh dari ini lalu kembali, dia di-emote lagi.")
+	sliderRow(whenCard, whenSeq, "Ulangi tiap (menit) selama masih dekat", "reEvery", 1, function(value)
 		return value == 0 and "mati" or string.format("%d menit", value)
-	end, "0 = mati: emote ulang hanya bila dia pergi lalu datang lagi. Lebih dari 0: dia juga di-emote tiap X menit selama masih dekat.")
+	end, "0 = mati: emote ulang hanya bila dia pergi lalu datang lagi. Lebih dari 0: dia juga di-emote tiap sekian menit selama masih dekat.")
 	sliderRow(whenCard, whenSeq, "Jeda antar emote", "reGap", 1, seconds,
-		"Selang dari AWAL satu emote ke awal emote berikutnya (semua pemain), diacak ±20%, dengan istirahat minimal 2 dtk setelah emote selesai. Lama emote sudah termasuk di dalamnya, tidak ditambah.")
+		"Selang dari AWAL satu emote ke awal emote berikutnya (semua pemain), diacak 20%, dengan istirahat minimal 2 dtk setelah emote selesai. Lama emote sudah termasuk di dalamnya, tidak ditambah.")
 	sliderRow(whenCard, whenSeq, "Maks. emote ulang per menit", "reMaxPerMin", 1, function(value)
 		return string.format("%d", value)
 	end, "Batas jumlah emote ulang per menit supaya tidak terlihat seperti bot.")
-	ui.reInfo = makeLabel(whenCard, "", 11, THEME.Muted, false)
+	ui.reInfo = makeLabel(whenCard, "", 12, THEME.Muted, false)
 	ui.reInfo.LayoutOrder = whenSeq()
 
 	local listCard = makeCard(subs.disapa, 3)
@@ -7160,6 +7184,7 @@ local function buildGreetTab(page)
 		}),
 	})
 	local greetedSignature = nil
+	local lastReset = 0
 	ui.renderGreetedList = function()
 		local list = npc.greetedList()
 		local ids = {}
@@ -7178,7 +7203,7 @@ local function buildGreetTab(page)
 			end
 		end
 		if #list == 0 then
-			local empty = makeLabel(greetedHolder, "Belum ada pemain yang disapa di server ini.", 11, THEME.Muted, false)
+			local empty = makeLabel(greetedHolder, "Belum ada pemain yang disapa di server ini.", 12, THEME.Muted, false)
 			empty.LayoutOrder = 1
 			return
 		end
@@ -7188,7 +7213,7 @@ local function buildGreetTab(page)
 			local row = new("Frame", {
 				Parent = greetedHolder,
 				LayoutOrder = index,
-				Size = UDim2.new(1, 0, 0, 30),
+				Size = UDim2.new(1, 0, 0, 34),
 				BackgroundColor3 = THEME.SurfaceHi,
 				BackgroundTransparency = 0.35,
 			}, { corner(8) })
@@ -7196,7 +7221,7 @@ local function buildGreetTab(page)
 				Parent = row,
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(8, 0),
-				Size = UDim2.new(1, -46, 1, 0),
+				Size = UDim2.new(1, -54, 1, 0),
 				Text = item.display ~= item.name and string.format("%s (@%s)", item.display, item.name) or item.name,
 				Font = Enum.Font.Gotham,
 				TextSize = 12,
@@ -7208,20 +7233,24 @@ local function buildGreetTab(page)
 				Parent = row,
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -4, 0.5, 0),
-				Size = UDim2.fromOffset(28, 22),
+				Size = UDim2.fromOffset(40, 28),
 				BackgroundColor3 = Color3.fromRGB(150, 38, 70),
 				AutoButtonColor = true,
 				Text = "✕",
 				Font = Enum.Font.GothamBold,
-				TextSize = 12,
+				TextSize = 13,
 				TextColor3 = THEME.Text,
 			}, { corner(6) })
 			connect(resetBtn.Activated, function()
+				if os.clock() - lastReset < 0.4 then
+					return -- ketukan ganda: jangan menghapus dua pemain sekaligus
+				end
+				lastReset = os.clock()
 				npc.resetPlayer(item.userId)
 			end)
 		end
 		if #list > shown then
-			local more = makeLabel(greetedHolder, string.format("+ %d pemain lainnya", #list - shown), 11, THEME.Muted, false)
+			local more = makeLabel(greetedHolder, string.format("+ %d pemain lainnya", #list - shown), 12, THEME.Muted, false)
 			more.LayoutOrder = shown + 1
 		end
 	end
@@ -7229,8 +7258,31 @@ local function buildGreetTab(page)
 	ui.greetResetBtn = makeButton(listCard, "Reset daftar sapa (semua pemain)", THEME.SurfaceHi)
 	ui.greetResetBtn.LayoutOrder = listSeq()
 	connect(ui.greetResetBtn.Activated, function()
-		npc.resetGreeted()
+		askConfirm("Reset daftar sapa? Semua pemain di dekatmu akan dichat lagi.", "Reset", function()
+			npc.resetGreeted()
+		end)
 	end)
+
+	--==========================  GAYA CEPAT (paling bawah)  =======================--
+	local styleCard = makeCard(page, 6)
+	local styleSeq = newSeq()
+	makeSectionHeader(styleCard, "GAYA CEPAT", styleSeq())
+	local styleRow = makeRow(styleCard, styleSeq(), 34)
+	ui.styleBtns = {}
+	for index, entry in ipairs(npc.STYLE_LIST) do
+		local button = makeButton(styleRow, entry.label, THEME.SurfaceHi, UDim2.new(1 / 3, -6, 1, 0))
+		button.LayoutOrder = index
+		ui.styleBtns[entry.id] = button
+		connect(button.Activated, function()
+			askConfirm(string.format("Terapkan gaya \"%s\"? Jarak, jeda, dan emote akan ditimpa (pesan sapaan tidak berubah dan Sapa tidak dinyalakan).", entry.label),
+				"Terapkan", function()
+					npc.applyStyle(entry.id)
+				end)
+		end)
+	end
+	ui.styleInfo = makeLabel(styleCard, "", 12, THEME.Text, true)
+	ui.styleInfo.LayoutOrder = styleSeq()
+	note(styleCard, styleSeq, "Satu tombol mengatur jarak, jeda, dan emote sekaligus. Ramah = cepat dan ramai (emote diulang). Santai = sedang (emote sekali). Pendiam = jarang dan tanpa emote. Setelah itu tetap bisa diubah satu per satu di bagian Jeda dan Emote.")
 
 	ui.refreshGreet = function()
 		if state.closed or not ui.greetCount then
@@ -7238,12 +7290,32 @@ local function buildGreetTab(page)
 		end
 		local prefs = state.prefs
 		ui.greetCount.Text = prefs.greetOn and "ON" or "OFF"
+		ui.greetCount.TextColor3 = prefs.greetOn and THEME.Success or THEME.Muted
 		ui.greetStatus.Text = "Status: " .. npc.statusText()
-		ui.greetInfo.Text = string.format("Sudah disapa: %d • Antre chat: %d • Antre emote: %d%s", npc.greetedCount, #npc.queue, #npc.reQueue,
+		ui.greetInfo.Text = string.format("Sudah disapa: %d • Menunggu chat: %d • Menunggu emote: %d%s", npc.greetedCount, #npc.queue, #npc.reQueue,
 			npc.lastName and (" • Terakhir: " .. npc.lastName) or "")
-		ui.emoteInfo.Text = string.format("Emote dimainkan: %d%s", npc.emoteCount, npc.lastEmote and (" • terakhir: " .. npc.lastEmote) or "")
-		ui.reInfo.Text = string.format("Emote ulang: %d kali • %d/%d per menit", npc.reCount, npc.emoteRunsInLastMinute(), prefs.reMaxPerMin)
+		ui.greetPreview.Text = "Contoh hasil (pesan pertama): " .. npc.previewMessage()
+		ui.emoteInfo.Text = string.format("Emote dimainkan: %d%s", npc.emoteCount,
+			npc.lastEmote and (" • terakhir: " .. (npc.lastEmote:gsub("%s*%b()%s*$", ""))) or "")
+		ui.reInfo.Text = string.format("Emote ulang: %d kali • semenit terakhir: %d dari maks. %d", npc.reCount, npc.emoteRunsInLastMinute(), prefs.reMaxPerMin)
 		ui.flowLabel.Text = npc.flowText()
+		local activeStyle, activeLabel = nil, nil
+		for _, entry in ipairs(npc.STYLE_LIST) do
+			local same = true
+			for key, value in pairs(npc.STYLES[entry.id]) do
+				if prefs[key] ~= value then
+					same = false
+					break
+				end
+			end
+			if same then
+				activeStyle, activeLabel = entry.id, entry.label
+			end
+		end
+		for id, button in pairs(ui.styleBtns) do
+			button.BackgroundColor3 = id == activeStyle and THEME.AccentDark or THEME.SurfaceHi
+		end
+		ui.styleInfo.Text = activeStyle and ("Gaya aktif: " .. activeLabel) or "Gaya aktif: belum ada (pengaturan sekarang tidak sama persis dengan salah satu gaya)"
 		if ui.renderGreetedList then
 			ui.renderGreetedList()
 		end
@@ -7374,7 +7446,8 @@ local function buildUI()
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 0,
+		ScrollBarThickness = 2, -- petunjuk bahwa ada tab lain yang bisa digeser
+		ScrollBarImageColor3 = THEME.Accent,
 	}, {
 		new("UIListLayout", {
 			FillDirection = Enum.FillDirection.Horizontal,
@@ -7932,8 +8005,17 @@ local function buildUI()
 	buildServerTab(serverPage)
 	buildToolsTab(toolsPage)
 	buildAutomationCards(toolsPage)
-	buildNpcTab(npcPage)
-	buildGreetTab(greetPage)
+	-- Galat di satu tab tidak boleh mematikan seluruh UI (tombol tab dihubungkan sesudah ini).
+	local okNpcTab, npcTabError = pcall(buildNpcTab, npcPage)
+	if not okNpcTab then
+		warn("[AutonomousSystem] Tab NPC gagal dibuat: " .. tostring(npcTabError))
+		makeLabel(npcPage, "Tab ini gagal dibuat: " .. tostring(npcTabError), 12, THEME.Error, false)
+	end
+	local okGreetTab, greetTabError = pcall(buildGreetTab, greetPage)
+	if not okGreetTab then
+		warn("[AutonomousSystem] Tab Sapa gagal dibuat: " .. tostring(greetTabError))
+		makeLabel(greetPage, "Tab ini gagal dibuat: " .. tostring(greetTabError), 12, THEME.Error, false)
+	end
 
 	for tabId, button in pairs(ui.tabBtns) do
 		connect(button.Activated, function()
@@ -10778,6 +10860,7 @@ npc.reCount = 0 -- total putaran emote ulang yang berhasil
 npc.lastEmote = nil
 npc.reNextAt = 0
 npc.gapFactor = 1 -- faktor acak jeda antar sapaan (0.8-1.2), diundi ulang tiap chat terkirim
+npc.failPauses = 0 -- v13.4: berapa kali berturut-turut chat gagal 3x (2x = Sapa dimatikan otomatis)
 npc.phase = "idle" -- v13.3: fase pekerjaan untuk status langsung di UI (lihat npc.setPhase)
 npc.phaseWho = nil
 npc.phaseUntil = nil
@@ -10806,6 +10889,13 @@ function npc.isGreeting()
 		npc.greetDepth = 0
 	end
 	return npc.greetDepth > 0
+end
+
+-- v13.4: perjalanan lain yang sedang berjalan (Return / Find / Patrol / setor). Mode NPC berhenti bergerak selama itu (dan lanjut setelahnya),
+-- supaya tidak membatalkan Find / Patrol dengan perjalanannya sendiri.
+function npc.otherJob()
+	local find = state.find
+	return state.busy or find.running or find.scanning or state.patrol.active or state.deliverHold
 end
 
 function npc.beginGreeting()
@@ -10861,7 +10951,7 @@ end
 
 -- Berjalan (diam, tanpa toast, TANPA teleport cadangan). Mengembalikan true bila tiba.
 function npc.go(slot)
-	if npc.isGreeting() then -- sapaan dimulai saat memilih titik: jangan mulai berjalan
+	if npc.isGreeting() or npc.otherJob() then -- sapaan dimulai / Find-Patrol-Return mulai saat memilih titik: jangan mulai berjalan
 		npc.walkCancelled = true
 		return false
 	end
@@ -10878,7 +10968,7 @@ function npc.goHome(text)
 	if not ref then
 		return false
 	end
-	if npc.isGreeting() then
+	if npc.isGreeting() or npc.otherJob() then
 		npc.walkCancelled = true
 		return false
 	end
@@ -10987,7 +11077,10 @@ function npc.run(token)
 			task.wait(0.2)
 			continue
 		end
-		if state.busy then
+		if npc.otherJob() then
+			if npc.status ~= "Menunggu Find / Return / Patrol selesai..." then
+				npc.setStatus("Menunggu Find / Return / Patrol selesai...")
+			end
 			task.wait(1)
 			continue
 		end
@@ -11169,6 +11262,11 @@ table.insert(cleanupHooks, function()
 	npc.active = false
 	npc.token += 1
 end)
+table.insert(tools.stopHooks, function() -- F7 / tombol Stop semua ikut menghentikan Mode NPC
+	if npc.active then
+		npc.stop("Mode NPC dihentikan (Stop semua).")
+	end
+end)
 
 -- SAPA PEMAIN DEKAT -------------------------------------------------------------------------------------------------------
 function npc.greetInit()
@@ -11205,6 +11303,10 @@ function npc.addGreeting(raw)
 	end
 	if #text > def.itemMax then
 		notify(string.format("Pesan terlalu panjang (maks %d karakter).", def.itemMax), "warning")
+		return false
+	end
+	if text:sub(1, 1) == "/" then
+		notify("Pesan tidak boleh diawali '/' (dianggap perintah chat).", "warning")
 		return false
 	end
 	local list = table.clone(state.prefs.greetList)
@@ -11269,23 +11371,30 @@ function npc.greetMessage(target)
 	end
 	local nameText = prefs.greetName == "username" and target.Name or display
 	local text = npc.pickTemplate()
-	text = (text:gsub("{name}", function()
-		return nameText
+	-- Satu putaran (bukan beberapa gsub berurutan) supaya hasil penggantian tidak diganti lagi; kode yang tidak dikenal dibiarkan.
+	local values = { name = nameText, user = target.Name, display = display, waktu = npc.dayPart() }
+	text = (text:gsub("{(%a+)}", function(key)
+		return values[key]
 	end))
-	text = (text:gsub("{user}", function()
-		return target.Name
-	end))
-	text = (text:gsub("{display}", function()
-		return display
-	end))
-	text = (text:gsub("{waktu}", function()
-		return npc.dayPart()
-	end))
+	text = (text:gsub("^%s*/+", "")) -- pesan berawalan "/" (dari file tersimpan / preset) akan dianggap perintah chat: buang
+	if text:match("^%s*$") then
+		text = "Halo!"
+	end
 	local length = utf8.len(text)
 	if length and length > 180 then
 		text = text:sub(1, utf8.offset(text, 181) - 1)
 	end
 	return text
+end
+
+-- Contoh hasil pesan pertama di daftar (untuk UI), dengan nama contoh. Tidak memajukan penunjuk pesan.
+function npc.previewMessage()
+	local list = state.prefs.greetList
+	local template = type(list) == "table" and list[1] or "Selamat datang {name}!"
+	local values = { name = "Budi", user = "budi_123", display = "Budi", waktu = npc.dayPart() }
+	return (template:gsub("{(%a+)}", function(key)
+		return values[key]
+	end))
 end
 
 -- Status pesan TextChatService -> "spam" (Floodchecked: terlalu sering), "fail" (galat keras), atau nil (aman / belum final).
@@ -11354,13 +11463,22 @@ function npc.sendChat(text)
 end
 
 -- Gema pesan sendiri dari server: bila berisi "###" padahal teks kita tidak (disensor / ####), atau statusnya Floodchecked.
+-- Teks pesan dari TextChatService bisa berisi karakter yang di-escape (&apos; &amp; dst.): kembalikan supaya panjangnya sama dengan aslinya.
+function npc.unescape(text)
+	return (text:gsub("&lt;", "<"):gsub("&gt;", ">"):gsub("&quot;", '"'):gsub("&apos;", "'"):gsub("&#39;", "'"):gsub("&amp;", "&"))
+end
+
 function npc.onOwnMessage(text, status)
 	local pending = npc.chatPending
 	if not pending or os.clock() - pending.at > 20 then
 		return
 	end
 	-- Hanya gema dari pesan kita sendiri (disaring: tiap huruf diganti satu "#", jadi panjangnya sama); abaikan chat lain.
-	if type(text) ~= "string" or utf8.len(text) ~= utf8.len(pending.text) then
+	if type(text) ~= "string" then
+		return
+	end
+	text = npc.unescape(text)
+	if utf8.len(text) ~= utf8.len(pending.text) then
 		return
 	end
 	pending.echoed = true
@@ -11529,6 +11647,9 @@ function npc.emoteStateFor(userId)
 end
 
 function npc.stampEmote(userId)
+	if not Players:GetPlayerByUserId(userId) then
+		return -- pemain sudah keluar: jangan membuat catatan baru untuk dia
+	end
 	local entry = npc.emoteStateFor(userId)
 	entry.armed = false
 	entry.seen = false -- baru boleh arm lagi setelah dia benar-benar berada di dalam jarak emote lalu pergi
@@ -11703,7 +11824,7 @@ function npc.statusText()
 	elseif soonRe then
 		return string.format("ada pemain yang sudah disapa dekat, emote dalam %d dtk", math.max(0, math.ceil(soonRe)))
 	end
-	return string.format("siaga: menunggu pemain dalam jarak %d stud", prefs.greetDistance)
+	return string.format("siaga, menunggu pemain dalam jarak %d stud", prefs.greetDistance)
 end
 
 -- Ringkasan alur waktu (sub-tab Jeda) dihitung dari pengaturan sekarang.
@@ -11720,7 +11841,7 @@ function npc.flowText()
 	local emoteFirst = emoteOn and prefs.greetFlow == "emoteFirst"
 	local typingAvg = prefs.greetTyping and typeAvg or 0
 	local total = 0
-	add(string.format("Pemain baru berada ≤ %d stud selama %s, lalu masuk antrean.", prefs.greetDistance, stay))
+	add(string.format("Pemain baru berada dalam jarak %d stud selama %s, lalu masuk antrean.", prefs.greetDistance, stay))
 	if emoteFirst then
 		if prefs.greetTyping then
 			add(string.format("Menoleh, emote sekali, lalu chat terkirim %d dtk kemudian (atau setelah %s bila lebih lama).", prefs.greetEmoteDelay, typingText))
@@ -11740,11 +11861,11 @@ function npc.flowText()
 	add(string.format("Pemain berikutnya: chat terkirim paling cepat %d dtk setelah chat sebelumnya. Menoleh dan mengetik berada di dalam jeda itu, tidak ditambah.", prefs.greetGap))
 	if prefs.reOn then
 		local every = prefs.reEvery > 0 and string.format(", atau tiap %d menit selama masih dekat", prefs.reEvery) or ""
-		add(string.format("Yang sudah disapa: emote %s (tanpa chat) saat dia kembali ≤ %d stud setelah pergi%s. Selang antar emote ± %d dtk dari AWAL emote (diacak ±20%%, minimal 2 dtk setelah selesai), maks. %d per menit.",
+		add(string.format("Yang sudah disapa: emote %s (tanpa chat) saat dia kembali dalam jarak %d stud setelah pergi%s. Selang antar emote sekitar %d dtk dihitung dari AWAL emote (diacak 20%%, minimal 2 dtk setelah selesai), maks. %d per menit.",
 			npc.emoteSummary(false), prefs.reDistance, every, prefs.reGap, prefs.reMaxPerMin))
 	end
 	local text = table.concat(lines, "\n")
-	text ..= string.format("\n\nSatu pemain baru memakan ± %d dtk (menoleh sampai emote selesai).", math.floor(total + 0.5))
+	text ..= string.format("\n\nSatu pemain baru membutuhkan sekitar %d dtk dari menoleh sampai selesai.", math.floor(total + 0.5))
 	if ((emoteOn and not emoteFirst) or prefs.reOn) and prefs.emoteMode ~= "once" then
 		text ..= " Emote yang sedang berulang / looping berhenti lebih awal bila ada pemain baru yang SUDAH gilirannya dichat."
 	end
@@ -11921,8 +12042,12 @@ function npc.emoteAnimations(character, lower, exact, available)
 	local assetId = type(ids) == "table" and ids[1] or nil
 	if assetId then
 		local cached = npc.emoteCache[assetId]
+		if cached and cached.retryAt and os.clock() >= cached.retryAt then
+			cached = nil -- tadi gagal dimuat: coba lagi (jangan terkunci selamanya)
+		end
 		if not cached then
 			cached = {}
+			local loaded = false
 			local done, okLoad, objects = npc.callTimed(4, function()
 				return game:GetObjects("rbxassetid://" .. tostring(assetId))
 			end)
@@ -11931,9 +12056,13 @@ function npc.emoteAnimations(character, lower, exact, available)
 					local animation = object:IsA("Animation") and object or object:FindFirstChildWhichIsA("Animation", true)
 					if animation then
 						table.insert(cached, animation)
+						loaded = true
 						break
 					end
 				end
+			end
+			if not loaded then
+				cached.retryAt = os.clock() + 60
 			end
 			local direct = Instance.new("Animation")
 			direct.AnimationId = "rbxassetid://" .. tostring(assetId)
@@ -11979,6 +12108,10 @@ function npc.playAnimation(humanoid, animation)
 	task.delay(math.clamp(track.Length, 1.5, 5) + 0.3, function() -- jangan menggantung bila animasinya berulang
 		pcall(function()
 			track:Stop(0.2)
+		end)
+		task.wait(0.5)
+		pcall(function()
+			track:Destroy() -- jangan menumpuk track di Animator
 		end)
 	end)
 	return true
@@ -12244,6 +12377,10 @@ function npc.faceSettle(root, humanoid)
 end
 
 function npc.markGreeted(target, announce)
+	if target.Parent ~= Players then
+		npc.retries[target.UserId] = nil -- pemain sudah keluar (mis. saat chat terkirim): jangan dicatat sebagai sudah disapa
+		return
+	end
 	if not npc.greeted[target.UserId] then
 		npc.greeted[target.UserId] = true
 		npc.greetedCount += 1
@@ -12255,6 +12392,10 @@ function npc.markGreeted(target, announce)
 end
 
 function npc.requeue(target)
+	if target.Parent ~= Players then
+		npc.retries[target.UserId] = nil
+		return
+	end
 	if not npc.queued[target.UserId] then
 		npc.queued[target.UserId] = true
 		table.insert(npc.queue, 1, target)
@@ -12282,7 +12423,7 @@ function npc.greetSequence(target, humanoid, root)
 	-- pada percobaan ulang sapaan), lalu jeda emote -> chat BERSAMAAN dengan waktu mengetik (mana yang lebih lama), bukan ditambah.
 	local before = math.max(npc.typingTime(text), tracking and 0.5 or 0) -- selalu menoleh sebentar sebelum chat, juga bila mengetik OFF
 	local emoteStart = nil
-	if prefs.greetFlow == "emoteFirst" and prefs.greetEmote and not retry and not state.busy then
+	if prefs.greetFlow == "emoteFirst" and prefs.greetEmote and not retry and not state.busy and npc.failStreak == 0 then
 		-- Emote dimulai tepat "jeda emote -> chat" sebelum chat dikirim (bukan langsung), supaya slider itu benar-benar berlaku.
 		before = math.max(npc.jitter(prefs.greetEmoteDelay), before)
 		local emoteAt = npc.nextSendAt() - 0.4 - before
@@ -12300,6 +12441,13 @@ function npc.greetSequence(target, humanoid, root)
 	npc.setPhase(sendAt > os.clock() + before + 0.3 and "gap" or "typing", target, sendAt)
 	tracking = npc.waitFacing(sendAt - os.clock(), target, root, humanoid, tracking)
 	if state.closed or not prefs.greetOn or target.Parent ~= Players or npc.greeted[userId] then
+		return
+	end
+
+	-- Pemain bisa sudah berlari jauh selama menoleh / mengetik: jangan disapa dan jangan ditandai sudah disapa.
+	local targetRoot = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
+	if not targetRoot or (targetRoot.Position - root.Position).Magnitude > prefs.greetDistance * 1.5 then
+		npc.nearSince[userId] = nil
 		return
 	end
 
@@ -12327,6 +12475,7 @@ function npc.greetSequence(target, humanoid, root)
 
 	if verdict == nil then
 		npc.failStreak = 0
+		npc.failPauses = 0
 		npc.markGreeted(target, true)
 		npc.stampEmote(userId) -- baru disapa: emote ulang menunggu sampai dia pergi lalu datang lagi (atau waktu "ulang tiap X menit")
 		npc.scheduleHome() -- baru menyapa: hitung ulang waktu kembali ke pos
@@ -12336,6 +12485,7 @@ function npc.greetSequence(target, humanoid, root)
 	elseif verdict == "spam" or verdict == "hashed" then
 		-- Terdeteksi spam / pesan jadi ####: jeda (bawaan 20 dtk), lalu kembali ke jeda slider "Jeda antar sapaan".
 		npc.failStreak = 0
+		npc.failPauses = 0 -- chat jelas bisa terkirim (hanya kena spam / sensor)
 		local tries = (npc.retries[userId] or 0) + 1
 		npc.retries[userId] = tries
 		local pause = prefs.greetSpamPause
@@ -12358,9 +12508,25 @@ function npc.greetSequence(target, humanoid, root)
 		end
 		if npc.failStreak >= 3 then
 			npc.failStreak = 0
-			npc.pausedUntil = os.clock() + 120
-			npc.pauseReason = "chat gagal 3x"
-			notify("Sapa gagal 3 kali berturut-turut (chat dimatikan/dibatasi?). Sapa dijeda 2 menit.", "warning")
+			if os.clock() - (npc.failPauseAt or -math.huge) > 600 then
+				npc.failPauses = 0 -- jeda gagal yang lama sudah tidak dihitung
+			end
+			npc.failPauses += 1
+			npc.failPauseAt = os.clock()
+			if npc.failPauses >= 2 then
+				-- Dua kali jeda 2 menit berturut-turut tetap gagal: chat di game ini kemungkinan dimatikan / dibatasi. Berhenti, jangan mengulang terus.
+				npc.failPauses = 0
+				setPref("greetOn", false)
+				persistSavedData()
+				if ui.refreshPrefs then
+					pcall(ui.refreshPrefs)
+				end
+				notify("Sapa dimatikan otomatis: chat gagal terkirim berulang kali (chat dimatikan / dibatasi di game ini?). Nyalakan lagi bila sudah beres.", "warning")
+			else
+				npc.pausedUntil = os.clock() + 120
+				npc.pauseReason = "chat gagal 3x"
+				notify("Sapa gagal 3 kali berturut-turut (chat dimatikan/dibatasi?). Sapa dijeda 2 menit.", "warning")
+			end
 		end
 	end
 	npc.refresh()
@@ -13187,7 +13353,7 @@ end
 refreshUI()
 setStatus(state.storage.available and "Siap. Data tersimpan dimuat otomatis." or "Siap. Mode sesi (tanpa penyimpanan file).", state.storage.available and "info" or "warning")
 if ui.addLog then
-	ui.addLog("Isekai Autonomous System v13.3 dimulai. Storage: " .. state.storage.mode .. ".", "success", "Startup")
+	ui.addLog("Isekai Autonomous System v13.4 dimulai. Storage: " .. state.storage.mode .. ".", "success", "Startup")
 	ui.addLog("Modul aktif: Return/Auto Return, Find/ESP, Anti-AFK, Anti-Stuck, Anti-Sit, Gerak Natural, Auto Rejoin/Reconnect/Hop, Server, Tools, Patrol/Setor, Mode NPC/Sapa pemain, serta Autoexecute. Log/error dicetak ke console executor.", "info", "Startup")
 end
 if resumeFindAfterTeleport then
